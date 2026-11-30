@@ -1,0 +1,14 @@
+C:/Users/tyoli/OneDrive/Documents/STM32CubeIDE/TODA/Drivers/CMSIS/Include/core_cm4.h:1679:22:__NVIC_EnableIRQ	16	static,ignoring_inline_asm
+../Core/Src/TDOA.c:41:13:ADC_CommonClock_Init	4	static
+../Core/Src/TDOA.c:56:13:ADC_PowerUpAndCalibrate	16	static
+../Core/Src/TDOA.c:69:17:Mic_MeasureBaseline	24	static
+../Core/Src/TDOA.c:102:13:Mic_ApplyAwdWindow	24	static
+../Core/Src/TDOA.c:118:13:Mic1_ADC1_AWD_Init	16	static
+../Core/Src/TDOA.c:149:13:Mic2_ADC2_AWD_Init	16	static
+../Core/Src/TDOA.c:179:13:Mic3_ADC3_AWD_Init	16	static
+../Core/Src/TDOA.c:209:6:TDOA_Init	16	static
+../Core/Src/TDOA.c:223:6:TDOA_Enable	4	static
+../Core/Src/TDOA.c:246:6:TDOA_Disable	4	static
+../Core/Src/TDOA.c:270:6:ADC1_2_IRQHandler	4	static
+../Core/Src/TDOA.c:290:6:ADC3_IRQHandler	4	static
+../Core/Src/TDOA.c:310:7:TDOA_ComputeDirectionDegrees	80	static
