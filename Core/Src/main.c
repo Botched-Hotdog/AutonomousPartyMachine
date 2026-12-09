@@ -15,10 +15,10 @@
 
 #define TDOA_COLLECT_TIMEOUT_TICKS   500U
 #define TDOA_BLANK_MS                50U
-#define ULTRASONIC_TRIGGER_DISTANCE_CM  300U
+#define ULTRASONIC_TRIGGER_DISTANCE_CM  350U
 #define DISTANCE_CHECK_TIMEOUT_MS    5000U
 #define BUTTON_DEBOUNCE_MS           50U
-#define BUTTON_DOUBLE_MS             150U
+#define BUTTON_DOUBLE_MS             400U
 #define DEVICE_ARMING_TIME_S		 15U
 #define DEVICE_MUSIC_TIME_MS		 10000U
 
@@ -28,6 +28,9 @@ static volatile unsigned int LastButtonTick;
 static volatile uint8_t ButtonPressCount;
 static volatile uint8_t ButtonSingleEvent;
 static volatile uint8_t ButtonDoubleEvent;
+static volatile uint32_t distance_cm;
+static volatile float LastSoundAngleDeg;
+
 
 static void UserLED_Toggle(void)
 {
@@ -138,7 +141,7 @@ int main(void)
 	uint8_t Capturing = 0U;
 	uint32_t Capture_Start_Time = 0U;
 	uint32_t DistanceCheckStart = 0U;
-	float LastSoundAngleDeg = 0.0f;
+	LastSoundAngleDeg = 0.0f;
 
 	SysTick_Enable();
 	UserLED_Init();
@@ -227,7 +230,7 @@ int main(void)
 
 		case 3: /* Distance checking */
 		{
-			uint32_t distance_cm = Ultrasonic_GetDistance();
+			distance_cm = Ultrasonic_GetDistance();
 
 			if (distance_cm != ULTRASONIC_NO_ECHO
 			    && distance_cm < ULTRASONIC_TRIGGER_DISTANCE_CM) {

@@ -11,7 +11,7 @@
  */
 #define ECHO_PIN                 (1U << 0)   /* PA0 */
 #define TRIG_PIN                 (1U << 1)   /* PA1 */
-#define TRIG_PULSE_US            10U
+#define TRIG_PULSE_US            15U      /* HC-SR04 requires at least 10 us */
 #define MIN_GAP_US               60000U      /* 60 ms between chirps */
 #define ECHO_RISE_TIMEOUT_US     30000U      /* wait for echo to start */
 #define ECHO_FALL_TIMEOUT_US     38000U      /* ~4 m round trip */
@@ -28,8 +28,14 @@ static void WaitGap(void)
 
 static void Chirp(void)
 {
+	uint32_t t0;
+
+	/* delay_us() is one SysTick (10 us) and can return early, so the
+	 * trigger is timed from TIM2 and is always a full 15 us. */
 	GPIOA->BSRR = TRIG_PIN;
-	delay_us(TRIG_PULSE_US);
+	t0 = TIM2->CNT;
+	while ((TIM2->CNT - t0) < TRIG_PULSE_US) {
+	}
 	GPIOA->BSRR = TRIG_PIN << 16;
 	last_chirp_cnt = TIM2->CNT;
 }
@@ -77,6 +83,15 @@ uint32_t Ultrasonic_GetDistance(void)
 	}
 
 	WaitGap();
+
+	/* Don't start a new ping while the previous echo is still high. */
+	t0 = TIM2->CNT;
+	while ((GPIOA->IDR & ECHO_PIN) != 0U) {
+		if ((TIM2->CNT - t0) > ECHO_FALL_TIMEOUT_US) {
+			return ULTRASONIC_NO_ECHO;
+		}
+	}
+
 	Chirp();
 
 	/* TIM2 keeps free-running so the 60 ms gap stays valid. */

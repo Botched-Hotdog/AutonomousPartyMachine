@@ -1,6 +1,6 @@
 ../Core/Src/Ultrasonic.c:22:13:WaitGap	4	static
-../Core/Src/Ultrasonic.c:29:13:Chirp	8	static
-../Core/Src/Ultrasonic.c:37:6:Ultrasonic_Init	4	static
-../Core/Src/Ultrasonic.c:56:6:Ultrasonic_Enable	4	static
-../Core/Src/Ultrasonic.c:64:6:Ultrasonic_Disable	4	static
-../Core/Src/Ultrasonic.c:70:10:Ultrasonic_GetDistance	16	static
+../Core/Src/Ultrasonic.c:29:13:Chirp	16	static
+../Core/Src/Ultrasonic.c:43:6:Ultrasonic_Init	4	static
+../Core/Src/Ultrasonic.c:62:6:Ultrasonic_Enable	4	static
+../Core/Src/Ultrasonic.c:70:6:Ultrasonic_Disable	4	static
+../Core/Src/Ultrasonic.c:76:10:Ultrasonic_GetDistance	16	static
