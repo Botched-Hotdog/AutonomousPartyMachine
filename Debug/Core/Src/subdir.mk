@@ -5,28 +5,25 @@
 
 # Add inputs and outputs from these tool invocations to the build variables 
 C_SRCS += \
+../Core/Src/Motors.c \
 ../Core/Src/TDOA.c \
 ../Core/Src/Time.c \
-../Core/Src/main.c \
-../Core/Src/syscalls.c \
-../Core/Src/sysmem.c \
-../Core/Src/system_stm32l4xx.c 
+../Core/Src/Ultrasonic.c \
+../Core/Src/main.c 
 
 OBJS += \
+./Core/Src/Motors.o \
 ./Core/Src/TDOA.o \
 ./Core/Src/Time.o \
-./Core/Src/main.o \
-./Core/Src/syscalls.o \
-./Core/Src/sysmem.o \
-./Core/Src/system_stm32l4xx.o 
+./Core/Src/Ultrasonic.o \
+./Core/Src/main.o 
 
 C_DEPS += \
+./Core/Src/Motors.d \
 ./Core/Src/TDOA.d \
 ./Core/Src/Time.d \
-./Core/Src/main.d \
-./Core/Src/syscalls.d \
-./Core/Src/sysmem.d \
-./Core/Src/system_stm32l4xx.d 
+./Core/Src/Ultrasonic.d \
+./Core/Src/main.d 
 
 
 # Each subdirectory must supply rules for building sources it contributes
@@ -36,7 +33,7 @@ Core/Src/%.o Core/Src/%.su Core/Src/%.cyclo: ../Core/Src/%.c Core/Src/subdir.mk
 clean: clean-Core-2f-Src
 
 clean-Core-2f-Src:
-	-$(RM) ./Core/Src/TDOA.cyclo ./Core/Src/TDOA.d ./Core/Src/TDOA.o ./Core/Src/TDOA.su ./Core/Src/Time.cyclo ./Core/Src/Time.d ./Core/Src/Time.o ./Core/Src/Time.su ./Core/Src/main.cyclo ./Core/Src/main.d ./Core/Src/main.o ./Core/Src/main.su ./Core/Src/syscalls.cyclo ./Core/Src/syscalls.d ./Core/Src/syscalls.o ./Core/Src/syscalls.su ./Core/Src/sysmem.cyclo ./Core/Src/sysmem.d ./Core/Src/sysmem.o ./Core/Src/sysmem.su ./Core/Src/system_stm32l4xx.cyclo ./Core/Src/system_stm32l4xx.d ./Core/Src/system_stm32l4xx.o ./Core/Src/system_stm32l4xx.su
+	-$(RM) ./Core/Src/Motors.cyclo ./Core/Src/Motors.d ./Core/Src/Motors.o ./Core/Src/Motors.su ./Core/Src/TDOA.cyclo ./Core/Src/TDOA.d ./Core/Src/TDOA.o ./Core/Src/TDOA.su ./Core/Src/Time.cyclo ./Core/Src/Time.d ./Core/Src/Time.o ./Core/Src/Time.su ./Core/Src/Ultrasonic.cyclo ./Core/Src/Ultrasonic.d ./Core/Src/Ultrasonic.o ./Core/Src/Ultrasonic.su ./Core/Src/main.cyclo ./Core/Src/main.d ./Core/Src/main.o ./Core/Src/main.su
 
 .PHONY: clean-Core-2f-Src
 

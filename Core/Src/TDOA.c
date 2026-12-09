@@ -11,10 +11,9 @@
  *
  * Analog watchdog 1 fires when a conversion is outside [baseline ± margin].
  *
- * Array geometry (equilateral, side 10 cm), centroid at origin:
+ * Array geometry (equilateral, side 220 mm), centroid at origin:
  *   +Y = forward (0°), +X = right
- *   Mic1 at forward vertex, Mic2 left-rear, Mic3 right-rear.
- * Swap Mic2/Mic3 in the position constants if your wiring is mirrored.
+ *   Mic1 is opposite the front (180°). Mic2 is 60° left, Mic3 is 60° right.
  */
 #define MIC1_ADC_CHANNEL     15U
 #define MIC2_ADC_CHANNEL     16U
@@ -24,7 +23,7 @@
 #define BASELINE_DISCARD     8U
 
 #define SOUND_SPEED_MPS      343.0f
-#define MIC_SIDE_M           0.20f
+#define MIC_SIDE_M           0.220f
 /* Distance centroid → vertex for equilateral triangle: side / √3 */
 #define MIC_RADIUS_M         (MIC_SIDE_M * 0.57735026919f)
 #define TICK_PERIOD_S        0.00001f   /* must match SysTick 10 us ticks */
@@ -309,13 +308,13 @@ void ADC3_IRQHandler(void)
  */
 float TDOA_ComputeDirectionDegrees(void)
 {
-	/* Equilateral: mic1 @ 90°, mic2 @ 210°, mic3 @ 330° from +X */
+	/* From +X, CCW: mic1 rear (270°), mic2 60° left of front (150°), mic3 60° right (30°). */
 	const float r1x =  0.0f;
-	const float r1y =  MIC_RADIUS_M;
+	const float r1y = -MIC_RADIUS_M;
 	const float r2x = -0.5f * 1.73205078f * MIC_RADIUS_M; /* -R*√3/2 */
-	const float r2y = -0.5f * MIC_RADIUS_M;
+	const float r2y =  0.5f * MIC_RADIUS_M;
 	const float r3x =  0.5f * 1.73205078f * MIC_RADIUS_M; /* +R*√3/2 */
-	const float r3y = -0.5f * MIC_RADIUS_M;
+	const float r3y =  0.5f * MIC_RADIUS_M;
 
 	/* Signed tick deltas (mic1 relative to others) */
 	const float dt12 = (float)((int)TimeOfLastSound_Microphone1
@@ -342,4 +341,21 @@ float TDOA_ComputeDirectionDegrees(void)
 	}
 
 	return atan2f(ux, uy) * RAD_TO_DEG;
+}
+
+uint32_t TDOA_EarliestCaptureTick(void)
+{
+	unsigned int start = 0xFFFFFFFFU;
+
+	if (IgnoreSound_Microphone1 && TimeOfLastSound_Microphone1 < start) {
+		start = TimeOfLastSound_Microphone1;
+	}
+	if (IgnoreSound_Microphone2 && TimeOfLastSound_Microphone2 < start) {
+		start = TimeOfLastSound_Microphone2;
+	}
+	if (IgnoreSound_Microphone3 && TimeOfLastSound_Microphone3 < start) {
+		start = TimeOfLastSound_Microphone3;
+	}
+
+	return start;
 }

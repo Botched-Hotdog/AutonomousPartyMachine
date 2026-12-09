@@ -2,11 +2,12 @@
 #define SRC_GLOBALVARIABLES_H_
 /*
 Track current state of device and dictate how device responds to interrupts.
-State 0: Device is Asleep. 100KHz clock; Only buttons are enabled.
-State 1: Device is Listening. 4MHz clock; Systick and Microphones are enabled.
-State 2: Device is Moving. 4MHz clock; Systick and Motors are enabled.
-State 3: Device is Distance Checking. 4MHz clock; Systick and ultrasonic sensor are enabled.
-State 4: Device is Firing. 100KHz clock; Buzzer and firing mechanism are enabled.
+Clock is fixed at 4 MHz in every state.
+State 0: Device is Asleep. Only the user button is enabled.
+State 1: Device is Listening. Microphones are enabled.
+State 2: Device is Moving. Stepper is enabled.
+State 3: Device is Distance Checking. Ultrasonic sensor is enabled.
+State 4: Device is Firing. Buzzer and firing mechanism are enabled.
 
 Transitions:
 s0 → s1; Button for arming device was pressed, delay for activating the device has finished.
@@ -28,10 +29,9 @@ Used to track delay after device has been armed.
 extern volatile unsigned int Ticks;
 
 /*
-Track the time (current number of ticks) of the last chirp sent from the ultrasonic sensor.
-Compare this against Ticks to get the total elapsed time.
+Tracks the current angle of the servo
 */
-extern volatile unsigned int TimeOfLastChirp;
+extern volatile unsigned int ServoAngle;
 
 /*
 After a mic latches a first arrival, IgnoreSound=1 so later AWD hits don't overwrite the stamp.
