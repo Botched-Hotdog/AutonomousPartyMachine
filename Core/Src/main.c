@@ -1,10 +1,3 @@
-/**
- ******************************************************************************
- * @file           : main.c
- * @brief          : TODA state machine
- ******************************************************************************
- */
-
 #include <stdint.h>
 #include "stm32l476xx.h"
 #include "Time.h"
@@ -19,8 +12,8 @@
 #define DISTANCE_CHECK_TIMEOUT_MS    5000U
 #define BUTTON_DEBOUNCE_MS           50U
 #define BUTTON_DOUBLE_MS             400U
-#define DEVICE_ARMING_TIME_S		 15U
-#define DEVICE_MUSIC_TIME_MS		 10000U
+#define DEVICE_ARMING_TIME_S		 5U
+#define DEVICE_MUSIC_TIME_MS		 20000U
 
 volatile char DeviceState;
 
@@ -49,6 +42,7 @@ static void UserLED_Set(uint8_t IsLEDOn)
 
 static void UserLED_Init(void)
 {
+	/* setup PA5 */
 	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN;
 	(void)RCC->AHB2ENR;
 
@@ -72,6 +66,7 @@ static void Buzzer_Set(uint8_t IsBuzzerOn)
 }
 static void Buzzer_Init(void)
 {
+	/* Setup PA4 */
 	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN;
 	(void)RCC->APB2ENR;
 
@@ -85,6 +80,7 @@ static void Buzzer_Init(void)
 
 static void UserButton_Init(void)
 {
+	/* Setup PC13 */
 	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOCEN;
 	RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
 	(void)RCC->APB2ENR;
@@ -92,6 +88,7 @@ static void UserButton_Init(void)
 	GPIOC->MODER &= ~(3U << (13U * 2U));
 	GPIOC->PUPDR &= ~(3U << (13U * 2U));
 
+	/* Bind button to EXTI15 */
 	SYSCFG->EXTICR[3] = (SYSCFG->EXTICR[3] & ~SYSCFG_EXTICR4_EXTI13)
 	                  | SYSCFG_EXTICR4_EXTI13_PC;
 
@@ -108,6 +105,9 @@ void EXTI15_10_IRQHandler(void)
 	if (EXTI->PR1 & EXTI_PR1_PIF13) {
 		EXTI->PR1 = EXTI_PR1_PIF13;
 
+		/* Ignore button presses when not relevant */
+		if (DeviceState != 0) return;
+
 		if (LastButtonTick != 0U
 		    && (Ticks - LastButtonTick) < (BUTTON_DEBOUNCE_MS * 1000U / SYSTICK_PERIOD_US)) {
 			return;
@@ -120,7 +120,7 @@ void EXTI15_10_IRQHandler(void)
 	}
 }
 
-/* Call from the main loop. The IRQ only counts debounced presses. */
+
 static void UserButton_Update(void)
 {
 	if (ButtonPressCount >= 2U) {
@@ -136,6 +136,7 @@ static void UserButton_Update(void)
 	}
 }
 
+
 int main(void)
 {
 	uint8_t Capturing = 0U;
@@ -150,7 +151,7 @@ int main(void)
 	Ultrasonic_Init();
 	Stepper_Init();
 	Servo_Init();
-	TDOA_Init(200);
+	TDOA_Init(180);
 
 	DeviceState = 0;
 
@@ -163,10 +164,10 @@ int main(void)
 				ButtonDoubleEvent = 0U;
 				ButtonSingleEvent = 0U;
 
-				/* Servo arm is in the incorrect position*/
+				/* Servo arm is in the incorrect position */
 				if (ServoAngle == SERVO_BACKWARDS_ANGLE) break;
 
-				/*Grace period to step away from device as its arming*/
+				/* Grace period to step away from device as its arming */
 				for (int i = 0; i < DEVICE_ARMING_TIME_S; i++)
 				{
 					delay_ms(1000);

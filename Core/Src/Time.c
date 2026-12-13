@@ -32,8 +32,7 @@ void delay_us(uint32_t us)
 	uint32_t ticks_needed = (us + SYSTICK_PERIOD_US - 1U) / SYSTICK_PERIOD_US;
 	uint32_t start = Ticks;
 
-	while ((Ticks - start) < ticks_needed) {
-	}
+	while ((Ticks - start) < ticks_needed);
 }
 
 void delay_ms(uint32_t ms)

@@ -4,17 +4,6 @@
 #include "Time.h"
 #include "TDOA.h"
 
-/*
- * Mic1: PB0 = ADC1_IN15
- * Mic2: PB1 = ADC2_IN16
- * Mic3: PC0 = ADC3_IN1   (PB2 has no ADC on STM32L476 — use PC0 instead)
- *
- * Analog watchdog 1 fires when a conversion is outside [baseline ± margin].
- *
- * Array geometry (equilateral, side 220 mm), centroid at origin:
- *   +Y = forward (0°), +X = right
- *   Mic1 is opposite the front (180°). Mic2 is 60° left, Mic3 is 60° right.
- */
 #define MIC1_ADC_CHANNEL     15U
 #define MIC2_ADC_CHANNEL     16U
 #define MIC3_ADC_CHANNEL      1U
@@ -24,12 +13,10 @@
 
 #define SOUND_SPEED_MPS      343.0f
 #define MIC_SIDE_M           0.220f
-/* Distance centroid → vertex for equilateral triangle: side / √3 */
 #define MIC_RADIUS_M         (MIC_SIDE_M * 0.57735026919f)
 #define TICK_PERIOD_S        0.00001f   /* must match SysTick 10 us ticks */
 #define RAD_TO_DEG           (180.0f / 3.14159265f)
 
-/* Definitions for globals declared in GlobalVariables.h */
 volatile char IgnoreSound_Microphone1;
 volatile char IgnoreSound_Microphone2;
 volatile char IgnoreSound_Microphone3;
@@ -37,19 +24,13 @@ volatile unsigned int TimeOfLastSound_Microphone1;
 volatile unsigned int TimeOfLastSound_Microphone2;
 volatile unsigned int TimeOfLastSound_Microphone3;
 
+
 static void ADC_CommonClock_Init(void)
 {
-	static uint8_t done;
-
-	if (done) {
-		return;
-	}
-
 	RCC->AHB2ENR |= RCC_AHB2ENR_ADCEN;
 	(void)RCC->AHB2ENR;
 	ADC123_COMMON->CCR = (ADC123_COMMON->CCR & ~ADC_CCR_CKMODE)
 	                   | ADC_CCR_CKMODE_0;   /* HCLK/1 */
-	done = 1U;
 }
 
 static void ADC_PowerUpAndCalibrate(ADC_TypeDef *adc)
@@ -60,9 +41,7 @@ static void ADC_PowerUpAndCalibrate(ADC_TypeDef *adc)
 
 	adc->CR &= ~ADC_CR_ADCALDIF;   /* single-ended */
 	adc->CR |=  ADC_CR_ADCAL;
-	while (adc->CR & ADC_CR_ADCAL) {
-		/* wait */
-	}
+	while (adc->CR & ADC_CR_ADCAL);
 }
 
 static uint16_t Mic_MeasureBaseline(ADC_TypeDef *adc)
@@ -70,42 +49,39 @@ static uint16_t Mic_MeasureBaseline(ADC_TypeDef *adc)
 	uint32_t sum = 0U;
 	uint32_t i;
 
+	/* Start ADC */
 	adc->ISR = ADC_ISR_EOC | ADC_ISR_OVR;
 	adc->CR |= ADC_CR_ADSTART;
 
 	/* Discard a few samples while the input settles */
 	for (i = 0U; i < BASELINE_DISCARD; i++) {
-		while (!(adc->ISR & ADC_ISR_EOC)) {
-			/* wait */
-		}
+		while (!(adc->ISR & ADC_ISR_EOC));
 		adc->ISR = ADC_ISR_EOC;
 		(void)adc->DR;
 	}
 
+	/* Collect samples for computing the average */
 	for (i = 0U; i < BASELINE_SAMPLES; i++) {
-		while (!(adc->ISR & ADC_ISR_EOC)) {
-			/* wait */
-		}
+		while (!(adc->ISR & ADC_ISR_EOC));
 		adc->ISR = ADC_ISR_EOC;
 		sum += adc->DR & 0xFFFFU;
 	}
 
+	/* Disable ADC */
 	adc->CR |= ADC_CR_ADSTP;
-	while (adc->CR & ADC_CR_ADSTP) {
-		/* wait */
-	}
+	while (adc->CR & ADC_CR_ADSTP);
 
 	return (uint16_t)(sum / BASELINE_SAMPLES);
 }
 
 static void Mic_ApplyAwdWindow(ADC_TypeDef *adc, uint16_t channel, uint16_t awd_margin)
 {
+	/* Get ADC baseline and ensure the high and low thresholds fall 0 & 4095 */
 	uint16_t baseline = Mic_MeasureBaseline(adc);
 	uint16_t low_thresh  = (baseline > awd_margin) ? (uint16_t)(baseline - awd_margin) : 0U;
-	uint16_t high_thresh = (uint16_t)(((uint32_t)baseline + awd_margin > 4095U)
-	                       ? 4095U
-	                       : (baseline + awd_margin));
+	uint16_t high_thresh = (uint16_t)(((uint32_t)baseline + awd_margin > 4095U) ? 4095U : (baseline + awd_margin));
 
+	/* Configure ADC's AWD */
 	adc->TR1 = ((uint32_t)high_thresh << 16) | ((uint32_t)low_thresh & 0xFFFU);
 	adc->CFGR |= ADC_CFGR_AWD1EN
 	          |  ADC_CFGR_AWD1SGL
@@ -116,7 +92,7 @@ static void Mic_ApplyAwdWindow(ADC_TypeDef *adc, uint16_t channel, uint16_t awd_
 
 static void Mic1_ADC1_AWD_Init(uint16_t awd_margin)
 {
-	/* --- GPIO: PB0 analog --- */
+	/* Setup PB0 */
 	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOBEN;
 	(void)RCC->AHB2ENR;
 
@@ -127,7 +103,6 @@ static void Mic1_ADC1_AWD_Init(uint16_t awd_margin)
 	ADC_CommonClock_Init();
 	ADC_PowerUpAndCalibrate(ADC1);
 
-	/* Baseline pass: continuous + overrun overwrite; AWD off */
 	ADC1->CFGR = ADC_CFGR_CONT | ADC_CFGR_OVRMOD;
 
 	/* Sampling time IN15: 47.5 ADC cycles */
@@ -137,9 +112,7 @@ static void Mic1_ADC1_AWD_Init(uint16_t awd_margin)
 
 	ADC1->ISR = ADC_ISR_ADRDY;
 	ADC1->CR |= ADC_CR_ADEN;
-	while (!(ADC1->ISR & ADC_ISR_ADRDY)) {
-		/* wait */
-	}
+	while (!(ADC1->ISR & ADC_ISR_ADRDY));
 
 	Mic_ApplyAwdWindow(ADC1, MIC1_ADC_CHANNEL, awd_margin);
 	NVIC_EnableIRQ(ADC1_2_IRQn);
@@ -147,7 +120,7 @@ static void Mic1_ADC1_AWD_Init(uint16_t awd_margin)
 
 static void Mic2_ADC2_AWD_Init(uint16_t awd_margin)
 {
-	/* --- GPIO: PB1 analog --- */
+	/* Setup PB1 */
 	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOBEN;
 	(void)RCC->AHB2ENR;
 
@@ -167,17 +140,15 @@ static void Mic2_ADC2_AWD_Init(uint16_t awd_margin)
 
 	ADC2->ISR = ADC_ISR_ADRDY;
 	ADC2->CR |= ADC_CR_ADEN;
-	while (!(ADC2->ISR & ADC_ISR_ADRDY)) {
-		/* wait */
-	}
+	while (!(ADC2->ISR & ADC_ISR_ADRDY));
 
 	Mic_ApplyAwdWindow(ADC2, MIC2_ADC_CHANNEL, awd_margin);
-	NVIC_EnableIRQ(ADC1_2_IRQn);   /* shared vector for ADC1 and ADC2 */
+	NVIC_EnableIRQ(ADC1_2_IRQn);   /* shared interrupt for ADC1 and ADC2 */
 }
 
 static void Mic3_ADC3_AWD_Init(uint16_t awd_margin)
 {
-	/* --- GPIO: PC0 analog (ADC3_IN1) --- */
+	/* Setup PC0 */
 	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOCEN;
 	(void)RCC->AHB2ENR;
 
@@ -197,9 +168,7 @@ static void Mic3_ADC3_AWD_Init(uint16_t awd_margin)
 
 	ADC3->ISR = ADC_ISR_ADRDY;
 	ADC3->CR |= ADC_CR_ADEN;
-	while (!(ADC3->ISR & ADC_ISR_ADRDY)) {
-		/* wait */
-	}
+	while (!(ADC3->ISR & ADC_ISR_ADRDY));
 
 	Mic_ApplyAwdWindow(ADC3, MIC3_ADC_CHANNEL, awd_margin);
 	NVIC_EnableIRQ(ADC3_IRQn);
@@ -273,7 +242,7 @@ void ADC1_2_IRQHandler(void)
 		if (!IgnoreSound_Microphone1) {
 			TimeOfLastSound_Microphone1 = Ticks;
 			IgnoreSound_Microphone1 = 1;
-			ADC1->IER &= ~ADC_IER_AWD1IE;   /* one-shot until TDOA_Enable */
+			ADC1->IER &= ~ADC_IER_AWD1IE; /* Disable ADC */
 		}
 	}
 	if (ADC2->ISR & ADC_ISR_AWD1) {
@@ -281,7 +250,7 @@ void ADC1_2_IRQHandler(void)
 		if (!IgnoreSound_Microphone2) {
 			TimeOfLastSound_Microphone2 = Ticks;
 			IgnoreSound_Microphone2 = 1;
-			ADC2->IER &= ~ADC_IER_AWD1IE;
+			ADC2->IER &= ~ADC_IER_AWD1IE; /* Disable ADC */
 		}
 	}
 }
@@ -293,34 +262,25 @@ void ADC3_IRQHandler(void)
 		if (!IgnoreSound_Microphone3) {
 			TimeOfLastSound_Microphone3 = Ticks;
 			IgnoreSound_Microphone3 = 1;
-			ADC3->IER &= ~ADC_IER_AWD1IE;
+			ADC3->IER &= ~ADC_IER_AWD1IE; /* Disable ADC */
 		}
 	}
 }
 
-/*
- * Far-field plane-wave TDOA:
- *   t_i = t0 - (r_i · û) / c     (û = unit vector toward the source)
- *   (r_j - r_i) · û = c * (t_i - t_j)
- *
- * With mic1 as reference, solve 2x2 for û from (t1-t2) and (t1-t3),
- * then angle = atan2(ûx, ûy): 0° forward, + toward mic3/right.
- */
+
 float TDOA_ComputeDirectionDegrees(void)
 {
-	/* From +X, CCW: mic1 rear (270°), mic2 60° left of front (150°), mic3 60° right (30°). */
+	/* mic1 180°, mic2 60°, mic3 240° */
 	const float r1x =  0.0f;
 	const float r1y = -MIC_RADIUS_M;
-	const float r2x = -0.5f * 1.73205078f * MIC_RADIUS_M; /* -R*√3/2 */
+	const float r2x = -0.5f * 1.73205078f * MIC_RADIUS_M;
 	const float r2y =  0.5f * MIC_RADIUS_M;
-	const float r3x =  0.5f * 1.73205078f * MIC_RADIUS_M; /* +R*√3/2 */
+	const float r3x =  0.5f * 1.73205078f * MIC_RADIUS_M;
 	const float r3y =  0.5f * MIC_RADIUS_M;
 
-	/* Signed tick deltas (mic1 relative to others) */
-	const float dt12 = (float)((int)TimeOfLastSound_Microphone1
-	                         - (int)TimeOfLastSound_Microphone2) * TICK_PERIOD_S;
-	const float dt13 = (float)((int)TimeOfLastSound_Microphone1
-	                         - (int)TimeOfLastSound_Microphone3) * TICK_PERIOD_S;
+	/* tick deltas (mic1 relative to others) */
+	const float dt12 = (float)((int)TimeOfLastSound_Microphone1 - (int)TimeOfLastSound_Microphone2) * TICK_PERIOD_S;
+	const float dt13 = (float)((int)TimeOfLastSound_Microphone1 - (int)TimeOfLastSound_Microphone3) * TICK_PERIOD_S;
 
 	/* (r2-r1)·û = c*dt12 , (r3-r1)·û = c*dt13 */
 	const float a11 = r2x - r1x;
@@ -335,7 +295,8 @@ float TDOA_ComputeDirectionDegrees(void)
 	float uy = (-a21 * b1 + a11 * b2) / det;
 
 	const float norm = sqrtf(ux * ux + uy * uy);
-	if (norm > 1e-6f) {
+	if (norm > 1e-6f)
+	{
 		ux /= norm;
 		uy /= norm;
 	}

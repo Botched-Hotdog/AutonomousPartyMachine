@@ -3,7 +3,6 @@
 
 #include <stdint.h>
 
-/* Returned when the echo never arrives (no target, or past HC-SR04 range). */
 #define ULTRASONIC_NO_ECHO  0xFFFFFFFFU
 
 void Ultrasonic_Init(void);

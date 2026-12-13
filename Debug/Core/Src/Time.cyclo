@@ -2,4 +2,4 @@
 ../Core/Src/Time.c:20:6:SysTick_Disable	1
 ../Core/Src/Time.c:25:6:SysTick_Handler	1
 ../Core/Src/Time.c:30:6:delay_us	2
-../Core/Src/Time.c:39:6:delay_ms	1
+../Core/Src/Time.c:38:6:delay_ms	1

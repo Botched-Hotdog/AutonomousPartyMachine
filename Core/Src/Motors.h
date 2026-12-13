@@ -3,8 +3,8 @@
 
 #include <stdint.h>
 
-#define SERVO_BACKWARDS_ANGLE 	0U
-#define SERVO_FORWARDS_ANGLE 	180U
+#define SERVO_BACKWARDS_ANGLE 	180U
+#define SERVO_FORWARDS_ANGLE 	0U
 
 void Stepper_Init(void);
 void Stepper_Enable(void);

@@ -2,4 +2,4 @@
 ../Core/Src/Time.c:20:6:SysTick_Disable	4	static
 ../Core/Src/Time.c:25:6:SysTick_Handler	4	static
 ../Core/Src/Time.c:30:6:delay_us	24	static
-../Core/Src/Time.c:39:6:delay_ms	16	static
+../Core/Src/Time.c:38:6:delay_ms	16	static

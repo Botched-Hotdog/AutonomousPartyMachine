@@ -3,7 +3,6 @@
 
 #include <stdint.h>
 
-/* HCLK is fixed at 4 MHz. One SysTick is 10 us. */
 #define HCLK_HZ            4000000U
 #define SYSTICK_PERIOD_US  10U
 

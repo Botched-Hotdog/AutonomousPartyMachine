@@ -70,10 +70,10 @@ static void Stepper_Move(uint32_t steps, uint8_t IsClockwise)
     for (uint32_t i = 0; i < steps; i++)
     {
         GPIOA->BSRR = STEP_PIN;
-        delay_ms(10);
+        delay_ms(15);
 
         GPIOA->BSRR = STEP_PIN << 16;
-        delay_ms(10);
+        delay_ms(15);
     }
 }
 
@@ -88,45 +88,45 @@ void Stepper_Rotate(uint32_t degrees, uint8_t IsClockwise)
 void Servo_Init(void)
 {
 
-    RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN;      //Enable GPIOA and TIM3 clocks
+    RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN;      // Enable GPIOA and TIM3 clocks
     RCC->APB1ENR1 |= RCC_APB1ENR1_TIM3EN;
 
     GPIOA->MODER &= ~(3U << (6 * 2));
     GPIOA->MODER |=  (2U << (6 * 2));
 
 
-    GPIOA->AFR[0] &= ~(0xFU << (6 * 4));      //Select AF2 (TIM3_CH1)
+    GPIOA->AFR[0] &= ~(0xFU << (6 * 4));      // Select AF2 (TIM3_CH1)
     GPIOA->AFR[0] |=  (2U << (6 * 4));
 
-    GPIOA->OTYPER &= ~(1U << 6);              //PA6 as push-pull
-    GPIOA->PUPDR &= ~(3U << (6 * 2));         //Disable pupd
-    TIM3->CR1 = 0;                            //Disable timer during configuration
-    TIM3->PSC = 3;                            //Set timer counting frequency to 1 MHz
-    TIM3->ARR = 19999;                        //Set PWM period to 20 ms (50 Hz)
-    TIM3->CCR1 = SERVO_MIN;                   // SERVO_BACKWARDS_ANGLE (0°) = 1000 us
+    GPIOA->OTYPER &= ~(1U << 6);              // PA6 as push-pull
+    GPIOA->PUPDR &= ~(3U << (6 * 2));         // Disable pupd
+    TIM3->CR1 = 0;                            // Disable timer during configuration
+    TIM3->PSC = 3;                            // Set timer counting frequency to 1 MHz
+    TIM3->ARR = 19999;                        // Set PWM period to 20 ms (50 Hz)
+    TIM3->CCR1 = SERVO_MAX;                   // SERVO_BACKWARDS_ANGLE (0°) = 1000 us
     ServoAngle = SERVO_BACKWARDS_ANGLE;
-    TIM3->CCMR1 = (6U << 4);                  //channel 1 for PWM mode 1
-    TIM3->CCMR1 |= TIM_CCMR1_OC1PE;           //Enable ccr preload
-    TIM3->CCER = TIM_CCER_CC1E;               //Enable channel 1 output, active high
-    TIM3->CR1 |= TIM_CR1_ARPE;                //Enable auto-reload preload
-    TIM3->EGR = TIM_EGR_UG;                   //Generate update event to load registers
+    TIM3->CCMR1 = (6U << 4);                  // channel 1 for PWM mode 1
+    TIM3->CCMR1 |= TIM_CCMR1_OC1PE;           // Enable ccr preload
+    TIM3->CCER = TIM_CCER_CC1E;               // Enable channel 1 output, active high
+    TIM3->CR1 |= TIM_CR1_ARPE;                // Enable auto-reload preload
+    TIM3->EGR = TIM_EGR_UG;                   // Generate update event to load registers
 
 
-    TIM3->CR1 |= TIM_CR1_CEN;                 //Start timer
+    TIM3->CR1 |= TIM_CR1_CEN;                 // Start timer
 }
 
 static void Servo_SetAngle(uint32_t angle)
 {
     if (ServoAngle == angle) return;
 
-	//no more than 180
+	// no more than 180
     if (angle > 180)
     {
         angle = 180;
     }
     ServoAngle = angle;
 
-    //angle to pulse width in microseconds
+    // angle to pulse width in microseconds
     TIM3->CCR1 = SERVO_MIN + ((SERVO_MAX - SERVO_MIN) * angle) / 180;
 }
 

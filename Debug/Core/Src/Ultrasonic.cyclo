@@ -1,6 +1,5 @@
-../Core/Src/Ultrasonic.c:22:13:WaitGap	2
-../Core/Src/Ultrasonic.c:29:13:Chirp	2
-../Core/Src/Ultrasonic.c:43:6:Ultrasonic_Init	1
-../Core/Src/Ultrasonic.c:62:6:Ultrasonic_Enable	1
-../Core/Src/Ultrasonic.c:70:6:Ultrasonic_Disable	1
-../Core/Src/Ultrasonic.c:76:10:Ultrasonic_GetDistance	8
+../Core/Src/Ultrasonic.c:18:13:Chirp	2
+../Core/Src/Ultrasonic.c:31:6:Ultrasonic_Init	1
+../Core/Src/Ultrasonic.c:50:6:Ultrasonic_Enable	1
+../Core/Src/Ultrasonic.c:58:6:Ultrasonic_Disable	1
+../Core/Src/Ultrasonic.c:64:10:Ultrasonic_GetDistance	9
